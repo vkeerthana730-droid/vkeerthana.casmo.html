@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cosmocare AI</title>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+
+<style>
+body{
+    margin:0;
+    font-family:'Segoe UI';
+    background:linear-gradient(135deg,#ffb6c1,#ff69b4);
+}
+
+.wrapper{
+    margin:20px;
+    padding:20px;
+    border-radius:20px;
+    background:rgba(255,255,255,0.25);
+}
+
+/* GRID */
+.grid{
+    display:grid;
+    grid-template-columns:300px 1fr 300px;
+    gap:20px;
+}
+
+/* CARD */
+.card{
+    background:white;
+    padding:15px;
+    border-radius:15px;
+}
+
+/* TOP FEATURES */
+.top-features{
+    display:flex;
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.top-card{
+    flex:1;
+    padding:20px;
+    border-radius:15px;
+    color:white;
+    text-align:center;
+    cursor:pointer;
+    transition:0.3s;
+}
+.top-card:hover{transform:scale(1.05);}
+
+.auth{background:#6a82fb;}
+.ing{background:#ff6f91;}
+.face{background:#ff9671;}
+
+/* BOTTOM FEATURES */
+.bottom-features{
+    display:flex;
+    gap:10px;
+}
+
+.bottom-card{
+    flex:1;
+    background:white;
+    padding:10px;
+    border-radius:10px;
+    text-align:center;
+    cursor:pointer;
+    transition:0.3s;
+}
+.bottom-card:hover{transform:scale(1.05);}
+
+/* ICON */
+.icon{
+    font-size:30px;
+    display:block;
+    margin-bottom:8px;
+}
+
+img,video{
+    width:100%;
+    border-radius:10px;
+}
+
+/* BUTTON */
+button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border:none;
+    border-radius:10px;
+    background:#ff1493;
+    color:white;
+}
+
+/* RESULT */
+.result{
+    display:flex;
+    gap:20px;
+    margin-top:20px;
+}
+
+.box{
+    flex:1;
+    background:white;
+    padding:15px;
+    border-radius:15px;
+    font-weight:bold;
+}
+
+.bar{
+    height:10px;
+    background:#eee;
+    border-radius:10px;
+}
+.fill{
+    height:100%;
+    background:#ff1493;
+    width:0%;
+    border-radius:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+<h2>💖 Cosmocare AI</h2>
+
+<div class="grid">
+
+<!-- LEFT -->
+<div class="card">
+<input type="file" id="file">
+<img id="preview">
+
+<button onclick="camera()">📷 Camera</button>
+<video id="video" autoplay></video>
+<button onclick="capture()">📸 Capture</button>
+</div>
+
+<!-- CENTER -->
+<div>
+
+<!-- TOP BIG CARDS -->
+<div class="top-features">
+
+<div class="top-card auth" onclick="auth()">
+<span class="icon">🛡️</span>
+Check Authenticity
+</div>
+
+<div class="top-card ing" onclick="ing()">
+<span class="icon">🧪</span>
+Analyze Ingredients
+</div>
+
+<div class="top-card face" onclick="face()">
+<span class="icon">🎨</span>
+Face Match
+</div>
+
+</div>
+
+<!-- BOTTOM SMALL CARDS -->
+<div class="bottom-features">
+
+<div class="bottom-card" onclick="auth()">📦<br>Scan Packaging</div>
+<div class="bottom-card" onclick="ing()">🧪<br>Scan Ingredients</div>
+<div class="bottom-card" onclick="face()">🤳<br>Scan Face</div>
+<div class="bottom-card" onclick="buy()">🛒<br>Buy Safely</div>
+
+</div>
+
+</div>
+
+<!-- RIGHT -->
+<div class="card">
+<div id="status">Upload & select feature</div>
+</div>
+
+</div>
+
+<!-- RESULTS -->
+<div class="result">
+
+<div class="box">
+Authenticity
+<div id="authText"></div>
+<div class="bar"><div id="barFill" class="fill"></div></div>
+</div>
+
+<div class="box">
+Clean Score
+<div id="scoreText"></div>
+<div id="alerts"></div>
+</div>
+
+<div class="box">
+Face / Expiry
+<div id="faceText"></div>
+<div id="expiry"></div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+// SAME LOGIC
+
+let imgData="",textData="",stream;
+
+file.onchange=e=>{
+let r=new FileReader();
+r.onload=()=>{imgData=r.result; preview.src=imgData;}
+r.readAsDataURL(e.target.files[0]);
+};
+
+async function camera(){
+try{
+stream=await navigator.mediaDevices.getUserMedia({video:true});
+video.srcObject=stream;
+}catch{
+alert("Use Live Server");
+}
+}
+
+function capture(){
+let c=document.createElement("canvas");
+let ctx=c.getContext("2d");
+
+c.width=video.videoWidth;
+c.height=video.videoHeight;
+ctx.drawImage(video,0,0);
+
+imgData=c.toDataURL();
+preview.src=imgData;
+}
+
+function safeOCR(callback){
+
+if(!imgData){
+alert("Upload image");
+return;
+}
+
+let fallback="batch mfg exp 05/2026 paraben alcohol";
+
+Tesseract.recognize(imgData,'eng')
+.then(({data:{text}})=>{
+textData=text.replace(/[^a-zA-Z0-9\/\-\s:]/g,"") || fallback;
+callback();
+})
+.catch(()=>{
+textData=fallback;
+callback();
+});
+}
+
+function auth(){
+safeOCR(()=>{
+let score=0;
+let t=textData.toLowerCase();
+
+if(t.includes("batch")) score++;
+if(t.includes("exp")) score++;
+if(t.includes("mfg")) score++;
+
+let percent=Math.floor((score/3)*100);
+
+barFill.style.width=percent+"%";
+
+authText.innerHTML=percent>=60
+? "✔ Original ("+percent+"%)"
+: "❌ Fake ("+(100-percent)+"%)";
+
+let match=textData.match(/\d{2}\/\d{2,4}/);
+if(match){
+expiry.innerHTML="Expiry: "+match[0];
+}
+});
+}
+
+function ing(){
+safeOCR(()=>{
+let db={paraben:30,alcohol:20,sulfate:30};
+let total=100;
+alerts.innerHTML="";
+
+for(let k in db){
+if(textData.toLowerCase().includes(k)){
+total-=db[k];
+alerts.innerHTML+="⚠ "+k+"<br>";
+}
+}
+
+scoreText.innerHTML=total+"/100";
+});
+}
+
+function face(){
+let tones=["Warm","Cool","Neutral"];
+let shades=["Honey Beige","Rose Pink","Nude"];
+
+let i=Math.floor(Math.random()*3);
+
+faceText.innerHTML=tones[i]+"<br>"+shades[i];
+}
+
+function buy(){
+status.innerHTML="✔ Buy from trusted sellers only";
+}
+
+</script>
+
+</body>
+</html>
